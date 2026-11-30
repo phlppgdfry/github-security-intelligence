@@ -29,15 +29,19 @@ says `fixed: 11.16.0`, but the page now reads:
 
 So someone on 11.15.0 opens the advisory, sees `<= 11.12.3`, and concludes they're fine — while running
 code identical to the "affected" 11.12.3. The correction is to remove the stale display string so the
-page falls back to the accurate `< 16.0`. (Dependabot, reading the machine range, already flagged these;
+page falls back to the accurate `< 11.16.0`. (Dependabot, reading the machine range, already flagged these;
 the fix is for the humans and the scanners that key off the displayed range.)
+
+`npm audit` is one of those scanners. npm's bulk advisory endpoint, which `npm audit` queries, does not
+return GHSA-p6vx-979v-rg4c (seroval, critical) for 1.6.1, nor GHSA-53v6-4h7p-p4gj / GHSA-jjpr-9cvf-cq55
+for music-metadata 11.15.0; OSV does return all three (checked 2026-11-30).
 
 ## Finding them automatically
 
 The check has two steps, both in [`ghsi`](https://github.com/phlppgdfry/github-security-intelligence):
 
-1. **Find the gap.** For every reviewed advisory, list the releases on the registry (npm, PyPI,
-   crates.io, …) that sit between the affected range and the first patched version. Yanked
+1. **Find the gap.** For every reviewed advisory, list the releases on the registry (npm and PyPI
+   today) that sit between the affected range and the first patched version. Yanked
    releases don't count: a maintainer who yanked them already solved the problem.
 2. **Prove the gap is vulnerable.** Take the fix commits from the advisory's references and ask
    git whether any of them is in the gap releases. If the fix is in the patched release and in none
@@ -76,7 +80,8 @@ The leads that turned out *not* to be errors were the most instructive part:
 - **Releases that never reached the registry.** If a version only exists as a git tag, nobody can
   install it, and the range doesn't need to cover it.
 
-Every one of these became a test in the tool, so the next run doesn't raise them again.
+The yanked-release case is now a test in the tool (`test_yanked_releases_are_not_a_gap`); the
+others are written down so the next check is faster.
 
 ## Do it yourself
 
