@@ -1,6 +1,6 @@
 # The vulnerable releases Dependabot never warns you about
 
-*Draft, 2026-11-28. Status of the corrections: submitted, waiting for curator review.*
+*Published 2026-11-30 ([dev.to](https://dev.to/phlppgdfry/the-vulnerable-releases-dependabot-never-warns-you-about-2leg)). The corrections were submitted on 2026-11-28 and are waiting for curator review.*
 
 Dependabot tells you a dependency is vulnerable when your version falls inside the advisory's
 affected range. When that range is wrong, nobody gets a warning. I went looking for one specific
@@ -25,8 +25,8 @@ included, treat them as safe. Anyone who upgraded to 11.15.0 is still vulnerable
 
 The check has two steps, both in [`ghsi`](https://github.com/phlppgdfry/github-security-intelligence):
 
-1. **Find the gap.** For every reviewed advisory, list the releases on the registry (npm, PyPI,
-   crates.io, …) that sit between the affected range and the first patched version. Yanked
+1. **Find the gap.** For every reviewed advisory, list the releases on the registry (npm and PyPI
+   today) that sit between the affected range and the first patched version. Yanked
    releases don't count: a maintainer who yanked them already solved the problem.
 2. **Prove the gap is vulnerable.** Take the fix commits from the advisory's references and ask
    git whether any of them is in the gap releases. If the fix is in the patched release and in none
@@ -60,7 +60,8 @@ The leads that turned out *not* to be errors were the most instructive part:
 - **Releases that never reached the registry.** If a version only exists as a git tag, nobody can
   install it, and the range doesn't need to cover it.
 
-Every one of these became a test in the tool, so the next run doesn't raise them again.
+The yanked-release case is now a test in the tool (`test_yanked_releases_are_not_a_gap`); the
+others are written down so the next check is faster.
 
 ## Do it yourself
 
