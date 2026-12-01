@@ -1,0 +1,8 @@
+name: ghsi/python-tarslip
+version: 0.1.0
+library: false
+extractor: python
+dependencies:
+  codeql/python-all: "*"
+suites: codeql-suites
+warnOnImplicitThis: false

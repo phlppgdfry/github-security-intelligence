@@ -1,0 +1,38 @@
+<!DOCTYPE qhelp PUBLIC "-//Semmle//qhelp//EN" "qhelp.dtd">
+<qhelp>
+<overview>
+<p>
+Unlike <code>tarfile</code>, Python's <code>zipfile.ZipFile.extractall()</code> and
+<code>extract()</code> already sanitize member names: they strip leading separators,
+drop <code>..</code> components, and write symlink members as plain files. Classic
+"Zip Slip" is therefore <b>not</b> reachable through those methods.
+</p>
+<p>
+The residual risk is <b>hand-rolled extraction</b>: code that reads member names from
+the archive (via <code>namelist()</code>, <code>infolist()</code>, or
+<code>ZipInfo.filename</code>) and builds its own destination path with
+<code>os.path.join()</code> / <code>open()</code>, bypassing that sanitization. A
+crafted member named <code>../../etc/cron.d/x</code> then escapes the destination
+directory (path traversal, CWE-022).
+</p>
+</overview>
+<recommendation>
+<p>
+Prefer <code>ZipFile.extractall(dest)</code>, which sanitizes names. If you must extract
+members by hand, resolve each target with <code>os.path.realpath()</code> and reject any
+whose path is not inside the destination directory (the <code>is_within_directory</code>
+pattern).
+</p>
+</recommendation>
+<example>
+<sample language="python">
+import os, zipfile
+with zipfile.ZipFile(path) as z:
+    z.extractall(dest)   # safe: member names are sanitized
+</sample>
+</example>
+<references>
+<li>Python docs: <a href="https://docs.python.org/3/library/zipfile.html#zipfile.ZipFile.extract">ZipFile.extract / extractall</a> (member-name sanitization).</li>
+<li>CWE-022: <a href="https://cwe.mitre.org/data/definitions/22.html">Improper Limitation of a Pathname to a Restricted Directory</a>.</li>
+</references>
+</qhelp>

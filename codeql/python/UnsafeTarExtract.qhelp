@@ -1,0 +1,31 @@
+<!DOCTYPE qhelp PUBLIC "-//Semmle//qhelp//EN" "qhelp.dtd">
+<qhelp>
+<overview>
+<p>
+Python 3.12 added an <code>extraction filter</code> to <code>tarfile</code> (PEP 706).
+Calling <code>TarFile.extractall()</code> or <code>TarFile.extract()</code> without a
+<code>filter=</code> argument extracts member paths verbatim. A malicious archive can
+contain a member named <code>../../etc/cron.d/x</code> (or an absolute path, or a symlink)
+and have it written outside the intended destination directory. This is a path-traversal
+write, commonly called "Tar Slip".
+</p>
+</overview>
+<recommendation>
+<p>
+Pass <code>filter="data"</code> (the safest, for untrusted archives) or
+<code>filter="tar"</code> to <code>extractall()</code>/<code>extract()</code>, or validate
+every member name against the destination before extracting.
+</p>
+</recommendation>
+<example>
+<sample language="python">
+import tarfile
+with tarfile.open(path) as t:
+    t.extractall(dest, filter="data")   # safe
+</sample>
+</example>
+<references>
+<li>Python docs: <a href="https://docs.python.org/3/library/tarfile.html#extraction-filters">Extraction filters (PEP 706)</a>.</li>
+<li>CWE-022: <a href="https://cwe.mitre.org/data/definitions/22.html">Improper Limitation of a Pathname to a Restricted Directory</a>.</li>
+</references>
+</qhelp>

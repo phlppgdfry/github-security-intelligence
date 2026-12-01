@@ -1,0 +1,1 @@
+| test.py:5:5:5:22 | ControlFlowNode for Attribute() | tarfile .extractall() called without a 'filter=' argument (PEP 706): unsafe for untrusted archives (Tar Slip / CWE-022). |

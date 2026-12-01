@@ -1,0 +1,32 @@
+# Candidate corpus for the Tar Slip / Zip Slip variant hunt.
+# One "owner/repo" per line. Python projects that extract an UPLOADED or
+# DOWNLOADED archive (the only place these queries can produce a real lead).
+# Comments (#) and blank lines are ignored. Deliberately-vulnerable demos,
+# CTF challenges and known-CVE PoC repos are intentionally excluded.
+#
+# This is the seed set used for the 2026-12-01 mini-MRVA (local clone+analyze).
+# Expand it with GitHub code search before a real MRVA run (see README.md).
+
+bunkerity/bunkerweb
+my8100/scrapydweb
+cloudify-cosmo/cloudify-manager
+IMGIITRoorkee/django-filemanager
+DFIRKuiper/Kuiper
+openwrt/asu
+digiteinfotech/kairon
+NeuroVault/NeuroVault
+takuseno/minerva
+FOSSEE/online_test
+evolution-foundation/evo-nexus
+Vansmak/composr
+ha-china/hass-panel
+TARS-AI-Community/TARS-AI
+Stefal/rtkbase
+bihealth/scelvis
+Josh-XT/AGiXT
+ivansaul/terabox_downloader
+cornradio/Lan-clip
+
+# --- added 2026-12-01 from a fresh GitHub code-search round (unverified leads) ---
+shellphish/artiphishell
+LazyAGI/LazyCraft

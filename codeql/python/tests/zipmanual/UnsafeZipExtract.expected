@@ -1,0 +1,17 @@
+edges
+| test.py:9:13:9:16 | ControlFlowNode for name | test.py:10:41:10:44 | ControlFlowNode for name | provenance |  |
+| test.py:9:21:9:32 | ControlFlowNode for Attribute() | test.py:9:13:9:16 | ControlFlowNode for name | provenance |  |
+| test.py:10:13:10:18 | ControlFlowNode for target | test.py:11:23:11:28 | ControlFlowNode for target | provenance |  |
+| test.py:10:22:10:45 | ControlFlowNode for Attribute() | test.py:10:13:10:18 | ControlFlowNode for target | provenance |  |
+| test.py:10:41:10:44 | ControlFlowNode for name | test.py:10:22:10:45 | ControlFlowNode for Attribute() | provenance | AdditionalTaintStep |
+| test.py:10:41:10:44 | ControlFlowNode for name | test.py:10:22:10:45 | ControlFlowNode for Attribute() | provenance | Config |
+nodes
+| test.py:9:13:9:16 | ControlFlowNode for name | semmle.label | ControlFlowNode for name |
+| test.py:9:21:9:32 | ControlFlowNode for Attribute() | semmle.label | ControlFlowNode for Attribute() |
+| test.py:10:13:10:18 | ControlFlowNode for target | semmle.label | ControlFlowNode for target |
+| test.py:10:22:10:45 | ControlFlowNode for Attribute() | semmle.label | ControlFlowNode for Attribute() |
+| test.py:10:41:10:44 | ControlFlowNode for name | semmle.label | ControlFlowNode for name |
+| test.py:11:23:11:28 | ControlFlowNode for target | semmle.label | ControlFlowNode for target |
+subpaths
+#select
+| test.py:11:23:11:28 | ControlFlowNode for target | test.py:9:21:9:32 | ControlFlowNode for Attribute() | test.py:11:23:11:28 | ControlFlowNode for target | Zip member name from $@ builds a filesystem path without containment validation (Zip Slip / CWE-022). | test.py:9:21:9:32 | ControlFlowNode for Attribute() | a zip archive |

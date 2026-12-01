@@ -1,0 +1,14 @@
+edges
+| test.py:2:26:2:32 | ControlFlowNode for ImportMember | test.py:2:26:2:32 | ControlFlowNode for request | provenance |  |
+| test.py:2:26:2:32 | ControlFlowNode for request | test.py:7:9:7:15 | ControlFlowNode for request | provenance |  |
+| test.py:7:5:7:5 | ControlFlowNode for f | test.py:8:30:8:37 | ControlFlowNode for Attribute | provenance | AdditionalTaintStep |
+| test.py:7:9:7:15 | ControlFlowNode for request | test.py:7:5:7:5 | ControlFlowNode for f | provenance | AdditionalTaintStep |
+nodes
+| test.py:2:26:2:32 | ControlFlowNode for ImportMember | semmle.label | ControlFlowNode for ImportMember |
+| test.py:2:26:2:32 | ControlFlowNode for request | semmle.label | ControlFlowNode for request |
+| test.py:7:5:7:5 | ControlFlowNode for f | semmle.label | ControlFlowNode for f |
+| test.py:7:9:7:15 | ControlFlowNode for request | semmle.label | ControlFlowNode for request |
+| test.py:8:30:8:37 | ControlFlowNode for Attribute | semmle.label | ControlFlowNode for Attribute |
+subpaths
+#select
+| test.py:8:30:8:37 | ControlFlowNode for Attribute | test.py:2:26:2:32 | ControlFlowNode for ImportMember | test.py:8:30:8:37 | ControlFlowNode for Attribute | Untrusted archive from $@ is extracted without a 'filter=' argument (Tar Slip / CWE-022). | test.py:2:26:2:32 | ControlFlowNode for ImportMember | a remote/user-controlled source |

@@ -1,0 +1,20 @@
+<!DOCTYPE qhelp PUBLIC "-//Semmle//qhelp//EN" "qhelp.dtd">
+<qhelp>
+<overview>
+<p>
+A tar archive whose name or file object is derived from remote or user-controlled input
+is extracted with <code>extractall()</code>/<code>extract()</code> and no <code>filter=</code>
+argument. An attacker who controls the archive can write files outside the destination
+directory (Tar Slip, CWE-022), which can lead to remote code execution (e.g. by writing a
+cron entry, an SSH key, or overwriting application code).
+</p>
+</overview>
+<recommendation>
+<p>Extract untrusted archives with <code>filter="data"</code>, or reject members whose
+resolved path escapes the destination directory.</p>
+</recommendation>
+<references>
+<li>Python docs: <a href="https://docs.python.org/3/library/tarfile.html#extraction-filters">Extraction filters (PEP 706)</a>.</li>
+<li>GitHub Security Lab: <a href="https://securitylab.github.com/">variant analysis with CodeQL</a>.</li>
+</references>
+</qhelp>

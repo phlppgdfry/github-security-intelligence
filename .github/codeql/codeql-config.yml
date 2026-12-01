@@ -1,0 +1,8 @@
+# Code-scanning config for this repo.
+# The files under codeql/python/tests/ are DELIBERATELY-VULNERABLE fixtures
+# used to unit-test our own CodeQL queries (Tar Slip / Zip Slip). They are not
+# shipped code, so exclude them from code scanning to avoid self-alerts such as
+# py/path-injection on the hand-rolled extraction in tests/zipmanual/test.py.
+name: "ghsi code scanning"
+paths-ignore:
+  - codeql/python/tests
