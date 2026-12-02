@@ -1,5 +1,8 @@
 # Stale "Affected versions" ranges: a census of the GitHub Advisory Database
 
+**Paper:** [Shown as safe: stale displayed version ranges in the GitHub Advisory Database](https://doi.org/10.5281/zenodo.24747190) (Zenodo, doi:10.5281/zenodo.24747190).
+**Data:** Kaggle [census](https://www.kaggle.com/datasets/phlppgdfry/ghsa-displayed-vs-machine-version-ranges) · [GitHub vs GitLab cross-check](https://www.kaggle.com/datasets/phlppgdfry/github-vs-gitlab-advisory-range-crosscheck).
+
 *Run 2026-12-01 against github/advisory-database at its 2026-12-01 03:36 UTC commit. Reproduce with the
 three scripts below; registry responses and GitHub API calls are cached, so a re-run is cheap.*
 
