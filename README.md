@@ -51,6 +51,9 @@ in `~/.cache/ghsi` (6 h for registries, 1 h for advisories) so repeated runs sta
 | `range_unparseable` / `patch_unparseable` | medium | The data doesn't follow GHSA or ecosystem version syntax. |
 | `no_patch_but_newer_releases` | low | No fix listed, but newer stable releases exist. A fix may have shipped, or the range needs extending. |
 
+What triggers each check, the explanations that are usually innocent, and the evidence that
+proves a real error: [docs/checks.md](docs/checks.md).
+
 Leads that already have an **open PR** in `github/advisory-database` are marked, so nobody
 duplicates work the curators are already reviewing.
 
