@@ -44,3 +44,58 @@ def test_open_pr_index_keys_on_title_ghsa(monkeypatch):
     monkeypatch.setattr(sources, "get_json", lambda *a, **k: (pages, {}))
     assert [p["number"] for p in sources.open_prs_for("GHSA-26mh-57q7-jfvr")] == [1]
     assert sources.open_prs_for("GHSA-xxxx-xxxx-xxxx") == []
+
+
+def test_fetch_package_rust_follows_the_seek_cursor(monkeypatch):
+    pages = {
+        "https://crates.io/api/v1/crates/serde/versions": {
+            "versions": [{"num": "1.0.0", "yanked": False}, {"num": "1.0.1", "yanked": True}],
+            "meta": {"next_page": "?seek=c2Vlay0x"},
+        },
+        "https://crates.io/api/v1/crates/serde/versions?seek=c2Vlay0x": {
+            "versions": [{"num": "1.0.2", "yanked": False}],
+            "meta": {"next_page": None},
+        },
+    }
+    asked = []
+
+    def fake_get_json(url, *a, **k):
+        asked.append(url)
+        return pages[url]
+
+    monkeypatch.setattr(sources, "get_json", fake_get_json)
+    info = sources.fetch_package("rust", "serde")
+    assert info is not None
+    assert info.ecosystem == "rust" and info.url == "https://crates.io/crates/serde"
+    assert info.versions == ["1.0.0", "1.0.1", "1.0.2"]
+    # A yanked crate version is unavailable, like a fully yanked PyPI release.
+    assert info.unavailable == {"1.0.1"}
+    assert asked == [
+        "https://crates.io/api/v1/crates/serde/versions",
+        "https://crates.io/api/v1/crates/serde/versions?seek=c2Vlay0x",
+    ]
+
+
+def test_fetch_package_rust_without_the_crate_is_none(monkeypatch):
+    def missing(url, *a, **k):
+        raise sources.NotFound(url)
+
+    monkeypatch.setattr(sources, "get_json", missing)
+    assert sources.fetch_package("rust", "no-such-crate-exists") is None
+
+
+def test_rust_versions_use_semver_ordering():
+    from ghsi import versions
+
+    assert versions.KEYS["rust"] is versions.semver_key
+    assert versions.semver_key("1.0.0-rc.1") < versions.semver_key("1.0.0")
+    assert versions.semver_key("0.9.9") < versions.semver_key("0.10.0")
+
+
+def test_scan_accepts_the_rust_ecosystem(capsys):
+    from ghsi import cli
+
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["scan", "--ecosystem", "rust", "--help"])
+    assert exc.value.code == 0
+    assert "rust" in capsys.readouterr().out

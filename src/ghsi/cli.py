@@ -22,7 +22,7 @@ ORDER = {HIGH: 0, MEDIUM: 1, LOW: 2}
 
 def _packages_for(advs: list[dict]) -> dict:
     wanted = {(v["package"]["ecosystem"], v["package"]["name"]) for a in advs for v in a.get("vulnerabilities") or []
-              if v["package"]["ecosystem"] in ("npm", "pip")}
+              if v["package"]["ecosystem"] in ("npm", "pip", "rust")}
     with ThreadPoolExecutor(max_workers=8) as pool:
         return dict(zip(wanted, pool.map(lambda k: sources.fetch_package(*k), wanted)))
 
@@ -153,7 +153,7 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="ghsi", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("scan", help="check reviewed advisories against registry data")
-    s.add_argument("--ecosystem", nargs="+", default=["pip", "npm"], choices=["pip", "npm"])
+    s.add_argument("--ecosystem", nargs="+", default=["pip", "npm"], choices=["pip", "npm", "rust"])
     s.add_argument("--limit", type=int, default=300, help="advisories per ecosystem, newest first")
     s.add_argument("--published", help="date filter, e.g. 2026-01-01..2026-11-27")
     s.add_argument("--min-confidence", default=MEDIUM, choices=[HIGH, MEDIUM, LOW])

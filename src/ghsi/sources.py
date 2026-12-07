@@ -110,6 +110,27 @@ def fetch_package(ecosystem: str, name: str) -> Optional[PackageInfo]:
                 {"Accept": "application/vnd.npm.install-v1+json"},
             )
             return PackageInfo("npm", name, f"https://www.npmjs.com/package/{name}", list(body.get("versions", {})))
+        if ecosystem == "rust":
+            # crates.io paginates the version list: meta.next_page is a ?seek= cursor, followed until null.
+            base = f"https://crates.io/api/v1/crates/{urllib.parse.quote(name)}/versions"
+            versions: list[str] = []
+            unavailable: set[str] = set()
+            url: Optional[str] = base
+            while url:
+                body = get_json(url)
+                for v in body.get("versions") or []:
+                    num = v.get("num")
+                    if not num:
+                        continue
+                    versions.append(num)
+                    if v.get("yanked"):
+                        unavailable.add(num)
+                nxt = (body.get("meta") or {}).get("next_page")
+                if not nxt:
+                    url = None
+                else:
+                    url = nxt if nxt.startswith("http") else base + (nxt if nxt.startswith("?") else f"?{nxt}")
+            return PackageInfo("rust", name, f"https://crates.io/crates/{name}", versions, unavailable)
         if ecosystem == "pip":
             body = get_json(f"https://pypi.org/pypi/{urllib.parse.quote(name)}/json")
             releases = body.get("releases", {})

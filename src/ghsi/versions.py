@@ -51,7 +51,7 @@ def pep440_key(raw: str) -> Optional[Version]:
         return None
 
 
-KEYS: dict[str, Callable[[str], object]] = {"npm": semver_key, "pip": pep440_key}
+KEYS: dict[str, Callable[[str], object]] = {"npm": semver_key, "pip": pep440_key, "rust": semver_key}
 
 
 def is_prerelease(key: object) -> bool:
