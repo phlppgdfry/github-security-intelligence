@@ -2,7 +2,7 @@ import pytest
 
 from ghsi.checks import check_advisory
 from ghsi.sources import PackageInfo
-from ghsi.versions import parse_range, pep440_key, satisfies, semver_key
+from ghsi.versions import composer_key, is_prerelease, parse_range, pep440_key, satisfies, semver_key
 
 
 def adv(*vulns, ghsa="GHSA-test-test-test"):
@@ -38,6 +38,40 @@ def test_semver_rejects_non_semver():
 
 def test_pep440_normalises():
     assert pep440_key("1.0") == pep440_key("1.0.0")
+
+
+@pytest.mark.parametrize("lo,hi", [
+    ("1.0.0-alpha1", "1.0.0-beta"),
+    ("1.0.0-beta2", "1.0.0-RC1"),
+    ("1.0.0-RC1", "1.0.0"),
+    ("1.0.0", "1.0.0-p1"),
+    ("1.9.9", "1.10.0"),
+    ("1.2", "1.2.0.1"),
+])
+def test_composer_precedence(lo, hi):
+    assert composer_key(lo) < composer_key(hi)
+
+
+def test_composer_normalises_v_prefix_and_case():
+    assert composer_key("v8.2.0-RC1") == composer_key("8.2.0-rc1")
+    assert composer_key("v8.2.0") == composer_key("8.2.0")
+    assert composer_key("8.2") == composer_key("8.2.0.0")
+
+
+def test_composer_rejects_branch_names():
+    assert composer_key("dev-main") is None and composer_key("1.0.x-dev") is None
+
+
+def test_composer_is_prerelease():
+    assert is_prerelease(composer_key("v8.2.0-RC1")) is True
+    assert is_prerelease(composer_key("v8.2.0")) is False
+
+
+def test_range_satisfies_composer():
+    r = parse_range(">= 8.2.0, < 8.3.0")
+    assert satisfies(composer_key, "v8.2.0-RC1", r) is False
+    assert satisfies(composer_key, "v8.2.0", r) is True
+    assert satisfies(composer_key, "v8.3.0", r) is False
 
 
 def test_range_satisfies():

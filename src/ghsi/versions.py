@@ -1,4 +1,4 @@
-"""Version parsing and GHSA range evaluation for npm (semver) and pip (PEP 440).
+"""Version parsing and GHSA range evaluation for npm (semver), pip (PEP 440) and Composer.
 
 GHSA ranges use one syntax for every ecosystem: comma-separated constraints such
 as ">= 1.0.0, < 1.4.2" or "= 2.0.0". Only the ordering of versions differs per
@@ -51,11 +51,62 @@ def pep440_key(raw: str) -> Optional[Version]:
         return None
 
 
-KEYS: dict[str, Callable[[str], object]] = {"npm": semver_key, "pip": pep440_key}
+_COMPOSER = re.compile(
+    r"^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:\.(\d+))?(?:[-._]?([A-Za-z]+)(\d*))?$"
+)
+
+# Composer's stability order: dev < alpha < beta < RC < stable < patch.
+_COMPOSER_STABILITY = {
+    "dev": 0,
+    "alpha": 1,
+    "a": 1,
+    "beta": 2,
+    "b": 2,
+    "rc": 3,
+    "stable": 4,
+    "patch": 5,
+    "pl": 5,
+    "p": 5,
+}
+_COMPOSER_STABLE = _COMPOSER_STABILITY["stable"]
+
+
+@dataclass(frozen=True, order=True)
+class ComposerKey:
+    # Composer pads a version to four numeric parts, so "1.2" == "1.2.0.0".
+    parts: tuple
+    stability: int
+    stability_num: int
+
+    @property
+    def is_prerelease(self) -> bool:
+        return self.stability < _COMPOSER_STABLE
+
+
+def composer_key(raw: str) -> Optional[ComposerKey]:
+    """Packagist versions: optional v prefix, up to four numeric parts, stability suffix.
+
+    "v8.2.0-RC1" parses, and sorts before "8.2.0"; "8.2.0-p1" sorts after it.
+    Branch names such as "dev-main" or "1.0.x-dev" do not parse.
+    """
+    m = _COMPOSER.match(raw.strip())
+    if not m:
+        return None
+    nums = tuple(int(g) if g else 0 for g in m.groups()[:4])
+    suffix = (m.group(5) or "").lower()
+    if not suffix:
+        return ComposerKey(nums, _COMPOSER_STABLE, 0)
+    stability = _COMPOSER_STABILITY.get(suffix)
+    if stability is None:
+        return None
+    return ComposerKey(nums, stability, int(m.group(6) or 0))
+
+
+KEYS: dict[str, Callable[[str], object]] = {"npm": semver_key, "pip": pep440_key, "composer": composer_key}
 
 
 def is_prerelease(key: object) -> bool:
-    if isinstance(key, SemverKey):
+    if isinstance(key, (SemverKey, ComposerKey)):
         return key.is_prerelease
     if isinstance(key, Version):
         return key.is_prerelease or key.is_devrelease

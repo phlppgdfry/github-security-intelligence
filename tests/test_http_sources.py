@@ -44,3 +44,40 @@ def test_open_pr_index_keys_on_title_ghsa(monkeypatch):
     monkeypatch.setattr(sources, "get_json", lambda *a, **k: (pages, {}))
     assert [p["number"] for p in sources.open_prs_for("GHSA-26mh-57q7-jfvr")] == [1]
     assert sources.open_prs_for("GHSA-xxxx-xxxx-xxxx") == []
+
+
+def test_fetch_package_composer_walks_minified_p2(monkeypatch):
+    # p2 is minified: an entry lists only the fields that changed, and "__unset" drops keys.
+    body = {"minified": "composer/2.0", "packages": {"symfony/http-foundation": [
+        {"version": "v8.2.0", "require": {"php": ">=8.2"}},
+        {"version": "v8.2.0-RC1"},
+        {"__unset": ["require"], "version": "v8.1.9"},
+        {"version": "dev-main"},
+    ]}}
+    seen = {}
+
+    def fake_get_json(url, *a, **kw):
+        seen["url"] = url
+        return body
+
+    monkeypatch.setattr(sources, "get_json", fake_get_json)
+    info = sources.fetch_package("composer", "symfony/http-foundation")
+    assert seen["url"] == "https://repo.packagist.org/p2/symfony/http-foundation.json"
+    # Branch names are dropped; versions keep the registry's own spelling.
+    assert info.versions == ["v8.2.0", "v8.2.0-RC1", "v8.1.9"]
+    assert info.url == "https://packagist.org/packages/symfony/http-foundation"
+    assert info.ecosystem == "composer"
+
+
+def test_fetch_package_composer_unknown_is_none(monkeypatch):
+    def boom(*a, **kw):
+        raise http.NotFound("404")
+
+    monkeypatch.setattr(sources, "get_json", boom)
+    assert sources.fetch_package("composer", "nope/missing") is None
+
+
+def test_scan_offers_composer():
+    from ghsi import cli
+
+    assert "composer" in cli.SCAN_ECOSYSTEMS

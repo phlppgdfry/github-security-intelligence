@@ -35,6 +35,9 @@ uv run ghsi fixcheck --ecosystem npm pip go --limit 400  # is the fix commit ins
 uv run ghsi draft GHSA-xxxx-xxxx-xxxx                # evidence pack + contribution template
 ```
 
+`scan` compares advisories against registry metadata for npm, PyPI and Packagist (Composer)
+packages; `fixcheck` and `draft` work for every ecosystem.
+
 Auth: uses `GITHUB_TOKEN`/`GH_TOKEN`, or falls back to `gh auth token`. Responses are cached
 in `~/.cache/ghsi` (6 h for registries, 1 h for advisories) so repeated runs stay polite.
 

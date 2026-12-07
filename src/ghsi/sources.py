@@ -10,6 +10,7 @@ from functools import lru_cache
 from typing import Iterator, Optional
 
 from .http import NotFound, get_json
+from .versions import composer_key
 
 API = "https://api.github.com"
 
@@ -115,6 +116,24 @@ def fetch_package(ecosystem: str, name: str) -> Optional[PackageInfo]:
             releases = body.get("releases", {})
             unavailable = {v for v, files in releases.items() if not files or all(f.get("yanked") for f in files)}
             return PackageInfo("pip", name, f"https://pypi.org/project/{name}/", list(releases), unavailable)
+        if ecosystem == "composer":
+            if "/" not in name.strip("/"):
+                return None
+            # Packagist's p2 metadata is minified: each version entry lists only the
+            # fields that changed since the one before it, and "__unset" names the keys
+            # that were dropped. Only "version" is needed here, so carry the previous
+            # entry forward, apply the unset keys, and read the version from the result.
+            body = get_json(f"https://repo.packagist.org/p2/{urllib.parse.quote(name, safe='/')}.json")
+            current: dict = {}
+            versions = []
+            for entry in (body.get("packages") or {}).get(name) or []:
+                for key in entry.get("__unset") or ():
+                    current.pop(key, None)
+                current.update({k: v for k, v in entry.items() if k != "__unset"})
+                raw = current.get("version")
+                if isinstance(raw, str) and composer_key(raw) is not None:
+                    versions.append(raw)
+            return PackageInfo("composer", name, f"https://packagist.org/packages/{name}", versions)
     except NotFound:
         return None
     raise ValueError(f"unsupported ecosystem {ecosystem}")
