@@ -2,7 +2,7 @@ import pytest
 
 from ghsi.checks import check_advisory
 from ghsi.sources import PackageInfo
-from ghsi.versions import parse_range, pep440_key, satisfies, semver_key
+from ghsi.versions import parse_range, pep440_key, rubygems_key, satisfies, semver_key
 
 
 def adv(*vulns, ghsa="GHSA-test-test-test"):
@@ -112,3 +112,20 @@ def test_unparseable_range():
 def test_other_ecosystems_skipped():
     a = adv(("maven", "g:a", "< 1.0", "1.0"))
     assert check_advisory(a, {}) == []
+
+
+def test_rubygems_key_orders_four_part_and_prerelease_versions():
+    assert rubygems_key("3.2.9") < rubygems_key("3.2.9.1") < rubygems_key("3.2.10")
+    assert rubygems_key("1.0.0.pre") < rubygems_key("1.0.0")
+    assert rubygems_key("2.0.0.rc1") < rubygems_key("2.0.0")
+    assert rubygems_key("1.0.0.pre") < rubygems_key("1.0.0.rc1") < rubygems_key("1.0.0")
+    assert rubygems_key("1.0.0").is_prerelease is False
+    assert rubygems_key("1.0.0.pre").is_prerelease is True
+    assert rubygems_key("latest") is None
+
+
+def test_rubygems_versions_evaluate_against_a_ghsa_range():
+    r = parse_range(">= 1.0.0, < 2.1.3")
+    assert satisfies(rubygems_key, "2.1.2.1", r) is True
+    assert satisfies(rubygems_key, "2.1.3", r) is False
+    assert satisfies(rubygems_key, "1.0.0.pre", r) is False

@@ -44,6 +44,42 @@ def semver_key(raw: str) -> Optional[SemverKey]:
     return SemverKey(int(major), int(minor), int(patch), pre_key)
 
 
+_RUBYGEMS = re.compile(r"^\d+(?:\.\d+)*(?:[.\-]?[A-Za-z][0-9A-Za-z.]*)?$")
+
+
+@dataclass(frozen=True, order=True)
+class RubygemsKey:
+    # Numeric release segments: "3.2.9" < "3.2.9.1" because a tuple sorts its prefix first.
+    release: tuple
+    # A release sorts after its prereleases: (1,) > (0, ...)
+    pre: tuple
+
+    @property
+    def is_prerelease(self) -> bool:
+        return self.pre[0] == 0
+
+
+def rubygems_key(raw: str) -> Optional[RubygemsKey]:
+    """RubyGems versions: 4 or more numeric parts, and prereleases such as 1.0.0.pre or 2.0.0.rc1."""
+    v = raw.strip().lower()
+    if not _RUBYGEMS.match(v):
+        return None
+    release: list[int] = []
+    pre: list[str] = []
+    for part in v.split("."):
+        if part.isdigit() and not pre:
+            release.append(int(part))
+        else:
+            pre.append(part)
+    if not release:
+        return None
+    pre_key: tuple = (1,)
+    if pre:
+        # Same field-by-field rule as semver: numeric identifiers before alphanumeric ones.
+        pre_key = (0, tuple((0, int(p), "") if p.isdigit() else (1, 0, p) for p in pre))
+    return RubygemsKey(tuple(release), pre_key)
+
+
 def pep440_key(raw: str) -> Optional[Version]:
     try:
         return Version(raw.strip())
@@ -51,11 +87,15 @@ def pep440_key(raw: str) -> Optional[Version]:
         return None
 
 
-KEYS: dict[str, Callable[[str], object]] = {"npm": semver_key, "pip": pep440_key}
+KEYS: dict[str, Callable[[str], object]] = {
+    "npm": semver_key,
+    "pip": pep440_key,
+    "rubygems": rubygems_key,
+}
 
 
 def is_prerelease(key: object) -> bool:
-    if isinstance(key, SemverKey):
+    if isinstance(key, (SemverKey, RubygemsKey)):
         return key.is_prerelease
     if isinstance(key, Version):
         return key.is_prerelease or key.is_devrelease

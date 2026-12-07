@@ -110,6 +110,13 @@ def fetch_package(ecosystem: str, name: str) -> Optional[PackageInfo]:
                 {"Accept": "application/vnd.npm.install-v1+json"},
             )
             return PackageInfo("npm", name, f"https://www.npmjs.com/package/{name}", list(body.get("versions", {})))
+        if ecosystem == "rubygems":
+            # One request, newest first. The same number appears once per platform (e.g. java),
+            # so keep the first occurrence. Yanked gems are not listed at all, so there is nothing
+            # to report as unavailable here.
+            body = get_json(f"https://rubygems.org/api/v1/versions/{urllib.parse.quote(name)}.json")
+            versions = list(dict.fromkeys(v["number"] for v in body or [] if v.get("number")))
+            return PackageInfo("rubygems", name, f"https://rubygems.org/gems/{name}", versions)
         if ecosystem == "pip":
             body = get_json(f"https://pypi.org/pypi/{urllib.parse.quote(name)}/json")
             releases = body.get("releases", {})

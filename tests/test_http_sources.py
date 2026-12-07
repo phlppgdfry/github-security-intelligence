@@ -44,3 +44,33 @@ def test_open_pr_index_keys_on_title_ghsa(monkeypatch):
     monkeypatch.setattr(sources, "get_json", lambda *a, **k: (pages, {}))
     assert [p["number"] for p in sources.open_prs_for("GHSA-26mh-57q7-jfvr")] == [1]
     assert sources.open_prs_for("GHSA-xxxx-xxxx-xxxx") == []
+
+
+def test_fetch_package_rubygems_deduplicates_platforms(monkeypatch):
+    body = [
+        {"number": "2.0.0", "platform": "ruby"},
+        {"number": "2.0.0", "platform": "java"},
+        {"number": "2.0.0.pre", "platform": "ruby"},
+        {"number": "1.9.3", "platform": "ruby"},
+    ]
+    asked = []
+
+    def fake_get_json(url, *a, **k):
+        asked.append(url)
+        return body
+
+    monkeypatch.setattr(sources, "get_json", fake_get_json)
+    info = sources.fetch_package("rubygems", "rails")
+    assert info is not None
+    assert info.ecosystem == "rubygems" and info.url == "https://rubygems.org/gems/rails"
+    assert info.versions == ["2.0.0", "2.0.0.pre", "1.9.3"]
+    assert info.unavailable == set()
+    assert asked == ["https://rubygems.org/api/v1/versions/rails.json"]
+
+
+def test_fetch_package_rubygems_without_the_gem_is_none(monkeypatch):
+    def missing(url, *a, **k):
+        raise sources.NotFound(url)
+
+    monkeypatch.setattr(sources, "get_json", missing)
+    assert sources.fetch_package("rubygems", "no-such-gem-exists") is None
