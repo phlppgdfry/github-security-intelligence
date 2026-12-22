@@ -42,7 +42,9 @@ def share(p):
 
 def main() -> int:
     db = pathlib.Path(sys.argv[1])
-    path = pathlib.Path("out/census/verified.json")
+    # Optional second argument: the census directory (default out/census), so a re-run can sit next to the first.
+    census = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else pathlib.Path("out/census")
+    path = census / "verified.json"
     gaps = json.loads(path.read_text())
     advs = {a["id"]: a for a in iter_reviewed(db) if a["id"] in {g["ghsa_id"] for g in gaps}}
     try:
