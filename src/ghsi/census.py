@@ -116,35 +116,46 @@ def in_display(key_fn, version_key, constraints: list[tuple[str, str]]) -> Optio
 # --- machine range (OSV events) --------------------------------------------------------------
 
 def in_events(key_fn, version_key, events: list[dict]) -> Optional[bool]:
-    """OSV semantics for one ECOSYSTEM range: introduced opens, fixed / last_affected close."""
+    """OSV semantics for one ECOSYSTEM range: introduced opens, fixed / last_affected close.
+
+    The OSV evaluation sorts a range's events by version first, and not every database writes them in
+    order (PyPA records such as PYSEC-2020-135 list `2.3.0 -> 2.3.1` before `2.2.0 -> 2.2.1`), so they are
+    sorted here too. "0" sorts before everything.
+    """
+    keyed = []
+    for i, ev in enumerate(events):
+        kind = next((k for k in ("introduced", "fixed", "last_affected") if k in ev), None)
+        if kind is None:
+            continue
+        if kind == "introduced" and ev[kind] == "0":
+            keyed.append(((0,), i, kind, None))
+            continue
+        b = key_fn(ev[kind])
+        if b is None:
+            return None
+        keyed.append(((1, b), i, kind, b))
+    try:
+        keyed.sort(key=lambda t: (t[0], t[1]))
+    except TypeError:  # keys of different shapes: keep the file order rather than guess
+        keyed.sort(key=lambda t: t[1])
     affected = False
-    for ev in events:
-        if "introduced" in ev:
-            lo = ev["introduced"]
-            if lo == "0":
+    for _, _, kind, b in keyed:
+        if kind == "introduced":
+            if b is None or version_key >= b:
                 affected = True
-                continue
-            b = key_fn(lo)
-            if b is None:
-                return None
-            if version_key >= b:
-                affected = True
-        elif "fixed" in ev:
-            b = key_fn(ev["fixed"])
-            if b is None:
-                return None
+        elif kind == "fixed":
             if version_key >= b:
                 affected = False
-        elif "last_affected" in ev:
-            b = key_fn(ev["last_affected"])
-            if b is None:
-                return None
-            if version_key > b:
-                affected = False
+        elif version_key > b:  # last_affected
+            affected = False
     return affected
 
 
 def machine_affected(key_fn, version_key, entry: dict) -> Optional[bool]:
+    """Affected by the ECOSYSTEM/SEMVER ranges, or listed in the entry's explicit `versions` (OSV: either one)."""
+    listed = {key_fn(v) for v in entry.get("versions") or []}
+    if version_key in listed:
+        return True
     results = [in_events(key_fn, version_key, r.get("events", []))
                for r in entry.get("ranges", []) if r.get("type") in ("ECOSYSTEM", "SEMVER")]
     if any(r is True for r in results):
