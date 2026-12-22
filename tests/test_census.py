@@ -1,4 +1,4 @@
-from ghsi.census import gaps_for_advisory, generic_key, parse_display
+from ghsi.census import gaps_for_advisory, generic_key, in_events, key_for, machine_affected, parse_display
 
 
 def adv(entries, gid="GHSA-test-0000-0000"):
@@ -89,3 +89,17 @@ def test_go_pseudo_version_display_is_skipped():
     a = adv([entry("Go", "example.com/m", [{"introduced": "0"}, {"fixed": "1.2.0"}],
                    "< 1.0.1-0.20251028000919-d3ed703dc833")])
     assert gaps_for_advisory(a, {("Go", "example.com/m"): ["v1.0.0", "v1.1.0", "v1.2.0"]}) == []
+
+
+def test_events_out_of_order_are_sorted_like_osv():
+    # PYSEC-2020-135 writes the 2.3 range before the 2.2 one; OSV sorts the events first.
+    k = key_for("PyPI")
+    ev = [{"introduced": "2.3.0"}, {"fixed": "2.3.1"}, {"introduced": "2.2.0"}, {"fixed": "2.2.1"}]
+    assert [in_events(k, k(v), ev) for v in ("2.1.0", "2.2.0", "2.2.1", "2.3.0", "2.3.1")] == [False, True, False, True, False]
+
+
+def test_explicit_versions_count_as_affected():
+    k = key_for("PyPI")
+    e = {"ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "1.0"}]}], "versions": ["1.5"]}
+    assert machine_affected(k, k("1.5"), e) is True
+    assert machine_affected(k, k("1.6"), e) is False
